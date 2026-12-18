@@ -60,6 +60,9 @@ button{color:var(--txt);font-family:inherit}
 #online .online-result{padding:12px;border:1px solid var(--line, #555);border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 #online .online-result button{white-space:nowrap}
 #online button:disabled{opacity:.45;cursor:not-allowed}
+#online #onlineReadyBtn{background:#facc15!important;color:#302507!important;border:1px solid #facc15!important}
+#online #onlineReadyBtn.ready-active{background:#b8860b!important;color:#fff8df!important;border-color:#9a6d08!important}
+
 </style>
 
 </head>
@@ -238,6 +241,7 @@ const $ = id => document.getElementById(id);
 let db = null, auth = null, user = null, roomId = null, roomData = null;
 let roomRole = null, roomUnsub = null, signalUnsub = [], pc = null, channel = null;
 let readyState = false, creatingOffer = false;
+let matchLaunched = false;
 
 function status(msg){ $("onlineStatus").textContent = msg; }
 function nameValue(){ return ($("onlineName").value || "").trim().slice(0,18); }
@@ -266,6 +270,7 @@ function showLobby(){
   $("onlineGuestReady").textContent=roomData?.guestName ? (roomData.guestReady?"Pemain kedua sudah Ready.":"Pemain kedua sudah masuk, menunggu Ready.") : "Menunggu pemain kedua...";
   $("onlineReadyBtn").style.display=roomRole==="guest"?"block":"none";
   $("onlineReadyBtn").textContent=readyState?"Batalkan Ready":"Ready";
+  $("onlineReadyBtn").classList.toggle("ready-active", readyState);
   $("onlineStartBtn").style.display=roomRole==="host"?"block":"none";
   $("onlineStartBtn").disabled=!(roomData?.guestReady && channel?.readyState==="open");
 }
@@ -281,7 +286,7 @@ window.onlineCreateRoom=async()=>{
     await connectFirebase();
     let code=randomCode(), id=code.toLowerCase();
     for(let i=0;i<4;i++){const exists=await get(ref(db,"rooms/"+id));if(!exists.exists())break;code=randomCode();id=code.toLowerCase();}
-    roomId=id;roomRole="host";readyState=true;
+    roomId=id;roomRole="host";readyState=true;matchLaunched=false;
     roomData={code,name:roomName,hostId:user.uid,hostName:name,guestId:null,guestName:null,guestReady:false,status:"waiting",createdAt:Date.now()};
     await set(ref(db,"rooms/"+roomId),roomData);
     watchRoom(); status("Room dibuat. Bagikan kode ke temanmu."); await setupHostPeer();
@@ -307,17 +312,28 @@ window.onlineJoinRoom=async id=>{
     await connectFirebase();
     const snap=await get(ref(db,"rooms/"+id)); if(!snap.exists()) throw new Error("Room sudah tidak tersedia.");
     roomData=snap.val(); if(roomData.status!=="waiting"||roomData.guestId) throw new Error("Room sudah penuh.");
-    roomId=id; roomRole="guest"; readyState=false;
+    roomId=id; roomRole="guest"; readyState=false; matchLaunched=false;
     await update(ref(db,"rooms/"+id),{guestId:user.uid,guestName:nameValue(),guestReady:false});
     watchRoom(); await setupGuestPeer(); status("Berhasil masuk. Tunggu koneksi lalu tekan Ready."); showLobby();
   }catch(e){status("Tidak bisa join: "+e.message);}
 };
+function launchOnlineMatch(){
+  if(matchLaunched) return;
+  matchLaunched=true;
+  window.chooseMode("local");
+  window.start("classic");
+}
 function watchRoom(){
   if(roomUnsub) roomUnsub();
   roomUnsub=onValue(ref(db,"rooms/"+roomId),snap=>{
     if(!snap.exists()){status("Room sudah ditutup.");return;}
-    roomData=snap.val(); showLobby();
-    if(roomData.status==="started" && roomRole==="guest") status("Host memulai pertandingan.");
+    roomData=snap.val();
+    if(roomData.status==="started" && roomRole==="guest"){
+      status("Host memulai pertandingan.");
+      launchOnlineMatch();
+      return;
+    }
+    showLobby();
   });
 }
 function rtcConfig(){return {iceServers:[{urls:"stun:stun.l.google.com:19302"}]};}
@@ -351,7 +367,7 @@ function wireChannel(){
   channel.onopen=()=>{status("Koneksi langsung antar pemain berhasil.");showLobby();};
   channel.onclose=()=>status("Koneksi pemain terputus.");
   channel.onerror=()=>status("Ada gangguan pada koneksi pemain.");
-  channel.onmessage=e=>{try{const msg=JSON.parse(e.data);if(msg.type==="start") status("Host memulai pertandingan.");}catch{}};
+  channel.onmessage=e=>{try{const msg=JSON.parse(e.data);if(msg.type==="start"){status("Host memulai pertandingan.");if(roomRole==="guest")launchOnlineMatch();}}catch{}};
 }
 window.onlineSetReady=async()=>{
   if(roomRole!=="guest"||!roomId)return;
@@ -364,9 +380,8 @@ window.onlineStartMatch=async()=>{
   try{
     await update(ref(db,"rooms/"+roomId),{status:"started"});
     channel.send(JSON.stringify({type:"start",boardMode:"classic"}));
-    // Launches the existing local game engine on both devices. Turn/state synchronization
-    // is intentionally kept separate from this first lobby/signaling milestone.
-    window.chooseMode("local"); window.start("classic");
+    // Host launches locally; guest launches after receiving the Firebase/RTC start signal.
+    launchOnlineMatch();
   }catch(e){status("Gagal memulai pertandingan: "+e.message);}
 };
 window.onlineCopyCode=()=>{if(roomData?.code)navigator.clipboard?.writeText(roomData.code).then(()=>status("Kode room disalin."),()=>status("Tidak bisa menyalin kode otomatis."));};
@@ -380,7 +395,7 @@ window.onlineLeaveRoom=async()=>{
       else await update(ref(db,"rooms/"+oldId),{guestId:null,guestName:null,guestReady:false});
     }
   }catch(e){console.warn(e);}
-  roomId=null;roomRole=null;roomData=null;readyState=false;
+  roomId=null;roomRole=null;roomData=null;readyState=false;matchLaunched=false;
   $("onlineLobby").style.display="none";status("Kamu sudah keluar dari room.");
 };
 </script>
