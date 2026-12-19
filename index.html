@@ -51,14 +51,6 @@ button{color:var(--txt);font-family:inherit}
 @keyframes zap{0%{transform:translate(-50%,-220%) scale(1.6)}20%{transform:translate(-50%,-50%) scale(1.3);opacity:1}40%{opacity:.2}50%{opacity:1;transform:translate(-44%,-54%)}70%{opacity:.3;transform:translate(-56%,-46%)}80%{opacity:1}100%{transform:translate(-50%,-50%) scale(1.8);opacity:0}}
 @keyframes ice{0%{transform:translate(-50%,-50%) scale(2.6) rotate(-180deg);opacity:0}45%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-50%) scale(1.5) rotate(40deg);opacity:0}}
 
-#onlineChat{display:none;margin-top:14px}
-#onlineChat .chatbox{height:190px;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:10px;background:#11131b;border:1px solid #343747;border-radius:10px}
-#onlineChat .chatmsg{max-width:88%;padding:7px 10px;border-radius:10px;background:#292d3b;align-self:flex-start;overflow-wrap:anywhere;font-size:13px}
-#onlineChat .chatmsg.mine{align-self:flex-end;background:#54418b}
-#onlineChat .chatmeta{font-size:10px;opacity:.7;margin-bottom:3px}
-#onlineChat .chatentry{display:flex;gap:7px;margin-top:8px}
-#onlineChat input{min-width:0;flex:1}
-#onlineChat .chatentry button{white-space:nowrap}
 
 </style>
 
@@ -73,6 +65,16 @@ button{color:var(--txt);font-family:inherit}
 #online #onlineReadyBtn{background:#facc15!important;color:#302507!important;border:1px solid #facc15!important}
 #online #onlineReadyBtn.ready-active{background:#b8860b!important;color:#fff8df!important;border-color:#9a6d08!important}
 
+#chatBubble{position:fixed;right:10px;top:62%;z-index:48;width:54px;height:54px;border-radius:50%;border:2px solid #f0c66e;background:linear-gradient(145deg,#7156ca,#3b2a66);font-size:26px;line-height:1;display:none;place-items:center;box-shadow:0 6px 18px #000a;touch-action:none;padding:0;color:#fff}
+#chatBubble.show{display:grid}#chatBubble.ring{animation:ring .5s ease 2}@keyframes ring{25%{transform:rotate(-14deg) scale(1.1)}75%{transform:rotate(14deg) scale(1.1)}}
+#chatBadge{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#ff3b4e;color:#fff;font:800 12px/22px system-ui;text-align:center;border:2px solid #0b0d14;display:none}
+#onlineChat{position:fixed;right:10px;bottom:14px;z-index:49;width:min(330px,calc(100vw - 20px));display:none;flex-direction:column;border-radius:18px;border:1px solid #f0c66e;background:#161a28f7;box-shadow:0 14px 40px #000c;overflow:hidden;transform-origin:bottom right}
+#onlineChat.open{display:flex;animation:chatfly .28s cubic-bezier(.2,1.3,.4,1)}@keyframes chatfly{from{opacity:0;transform:translateY(40px) scale(.2)}}
+#onlineChat .chathead{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:linear-gradient(120deg,#4a3774,#2a2040)}#onlineChat .chathead button{background:none;border:0;color:#fff;font-size:18px;padding:2px 6px}
+#onlineChat .chatbox{height:min(260px,40vh);overflow:auto;display:flex;flex-direction:column;gap:7px;padding:10px}
+#onlineChat .chatmsg{max-width:88%;padding:7px 10px;border-radius:12px;background:#292d3b;align-self:flex-start;overflow-wrap:anywhere;font-size:13px}
+#onlineChat .chatmsg.mine{align-self:flex-end;background:#54418b}#onlineChat .chatmeta{font-size:10px;opacity:.7;margin-bottom:3px}
+#onlineChat .chatentry{display:flex;gap:7px;padding:8px 10px 10px;border-top:1px solid #343747}#onlineChat input{min-width:0;flex:1}#onlineChat .chatentry button{white-space:nowrap}
 </style>
 
 </head>
@@ -139,7 +141,6 @@ button{color:var(--txt);font-family:inherit}
 </div></section>
 <section id="settings" class="screen"><div class="head"><div><div class="eyebrow">PERSONALIZE</div><h2>Settings</h2></div><button class="btn ghost" onclick="screen('home')">← Back</button></div><div class="card stack"><label><input type="checkbox" id="coords" checked> Tampilkan koordinat</label><label><input type="checkbox" id="centers" checked> Sorot petak tengah (Classic)</label><div class="divider"></div><b>🔊 Audio</b><label><input type="checkbox" id="sfxEnabled" checked> Aktifkan Sound Effect</label><label for="sfxVolume">Volume efek suara <span id="sfxVolumeLabel">70%</span></label><input type="range" id="sfxVolume" min="0" max="100" value="70" oninput="updateSfxVolume(this.value)"><p class="muted">File suara dibaca dari folder <code>sounds/</code>. Kamu bisa memasukkan file audio sendiri nanti.</p><p class="muted">Pengaturan diterapkan langsung.</p></div></section>
 <section id="game" class="screen"><div class="gamebar"><div><div class="eyebrow" id="modeLabel">CLASSIC CHAOS</div><h2 style="margin:3px 0">Battlefield</h2></div><button class="btn ghost" onclick="backMenu()">← Menu</button></div><div class="game-layout"><div class="boardwrap"><div id="board" class="board"></div></div><aside class="side"><div class="card"><div class="label">TURN</div><div id="turnlabel" class="turnpill">WHITE TO MOVE</div><div class="scores"><div class="score"><b id="ws">0</b><span>WHITE MATERIAL</span></div><div class="score"><b id="bs">0</b><span>BLACK MATERIAL</span></div></div><div id="eventlabel" class="eventpill">Chaos Event: menunggu kejutan…</div></div><div class="card"><div class="label">SELECTED PIECE</div><div class="piecehead"><b id="pname">No piece selected</b><button id="skillbtn" class="btn" onclick="toggleSkill()" disabled>Use absorbed skill</button></div><p id="pinfo" class="small">Select one of your pieces.</p><p id="skillinfo" class="small">Skill details appear here.</p><p id="hint" class="small">Pilih bidak untuk melihat petak tujuan.</p></div><div class="card"><div class="label">SKILL CARDS · 1 CARD / TURN</div><div class="cardhand"><button class="btn" onclick="armCard('Overclock')">⚡ Overclock<br><small>Reset cooldown bidakmu</small></button><button class="btn" onclick="armCard('Freeze')">❄ Freeze<br><small>Bekukan bidak lawan 1 giliran</small></button></div><p id="cardhint" class="small">Pilih kartu, lalu pilih bidak target.</p></div><div class="card"><div class="label">BATTLE LOG</div><div id="log" class="log"></div></div><div class="card actions"><button class="btn" onclick="restart()">Restart</button><button class="btn" onclick="clearLog()">Clear log</button></div></aside></div>
-<div id="onlineChat" class="card"><div class="label">ONLINE CHAT</div><div id="onlineChatMessages" class="chatbox"><div class="small">Chat pertandingan akan muncul di sini.</div></div><div class="chatentry"><input id="onlineChatInput" maxlength="240" placeholder="Ketik pesan..." autocomplete="off" onkeydown="if(event.key==='Enter')sendOnlineChat()"><button class="btn primary" onclick="sendOnlineChat()">Kirim</button></div></div>
 </section>
 </div>
 <div id="modal" class="modalback"><div class="modal"><h2>Match finished</h2><p id="modaltext"></p><div class="actions"><button class="btn" onclick="closeModal()">Close</button><button class="btn primary" onclick="closeModal();screen('main')">Main Menu</button></div></div></div>
@@ -147,6 +148,8 @@ button{color:var(--txt);font-family:inherit}
 <div id="absorbScene" class="absorb-scene"><div class="absorb-stage"><div class="absorb-title">ASSIMILATION SEQUENCE</div><div class="absorb-duel"><div id="absorbHunter" class="absorb-avatar absorb-hunter">♟</div><div id="absorbVictim" class="absorb-avatar absorb-victim">♞</div></div><div class="absorb-beam"></div><div class="absorb-caption" id="absorbCaption">SKILL TRANSFER</div></div></div>
 <div id="choiceModal" class="modalback choice-modal"><div class="modal"><h2>Choose absorbed skill</h2><p id="choiceText">Pilih skill yang ingin dipertahankan.</p><div id="choiceOptions" class="choice-options"></div></div></div>
 <div id="ask" class="modalback" style="z-index:55"><div class="modal"><h2>Keluar dari match?</h2><p>Pertandingan ini bakal berakhir.</p><div class="actions"><button class="btn" onclick="stay()">Lanjut main</button><button class="btn primary" onclick="leave()">Keluar</button></div></div></div>
+<button id="chatBubble" aria-label="Buka chat">💬<span id="chatBadge">1</span></button>
+<div id="onlineChat"><div class="chathead"><b>💬 Chat Match</b><button onclick="toggleChat(false)" aria-label="Tutup">✕</button></div><div id="onlineChatMessages" class="chatbox"><div class="small">Belum ada pesan.</div></div><div class="chatentry"><input id="onlineChatInput" maxlength="240" placeholder="Ketik pesan..." autocomplete="off" onkeydown="if(event.key==='Enter')sendOnlineChat()"><button class="btn primary" onclick="sendOnlineChat()">Kirim</button></div></div>
 <div id="note"></div><div id="siren"></div>
 <script>
 let lastMove=[],nextChaosAt=0,chaosEventIndex=0;
@@ -171,7 +174,7 @@ function roomRoleIsHost(){return window.onlineRole==='host'}
 function roomRoleIsGuest(){return window.onlineRole==='guest'}
 window.setOnlineMatchActive=v=>{
  onlineMatch=!!v;
- const chat=document.getElementById('onlineChat');if(chat)chat.style.display=onlineMatch?'block':'none';
+ document.getElementById('chatBubble').classList.toggle('show',onlineMatch);if(!onlineMatch){toggleChat(false);unread=0;updBadge()}
 };
 function piece(t,c){return{t,c,assim:null,range:1,cooldown:0,frozen:0}}
 function fresh(){size=boardMode==='open'?10:8;centerBoundary=size/2;board=Array(size*size).fill(null);let back=['R','N','B','Q','K','B','N','R'],st=boardMode==='open'?1:0;for(let c=0;c<8;c++){board[st*size+c+st]=piece(back[c],'b');board[(st+1)*size+c+st]=piece('P','b');board[(size-2)*size+c+st]=piece('P','w');board[(size-1)*size+c+st]=piece(back[c],'w')}}
@@ -261,6 +264,7 @@ window.applyOnlineSnapshot=function(st){
   emergencyMode=!!st.emergencyMode;emergencySide=st.emergencySide||'w';emergencyLeft=st.emergencyLeft||0;
   reformingCells=st.reformingCells||[];quakeCells=st.quakeCells||[];quakeWarning=!!st.quakeWarning;
   riftTarget=st.riftTarget??-1;lastMove=st.lastMove||[];sel=st.sel??null;skill=!!st.skill;absorbAt=st.absorbAt??-1;
+  if(!(emergencyMode||quakeWarning||riftTarget>=0)){siren(false);if(eventTimer){clearInterval(eventTimer);eventTimer=null}document.getElementById('eventWarning').style.display='none'}
   document.getElementById('eventlabel').textContent=st.eventlabel||'Chaos Event: menunggu kejutan…';
   document.getElementById('cardhint').textContent=st.cardhint||'Pilih kartu, lalu pilih bidak target.';
   render();
@@ -289,13 +293,21 @@ window.handleOnlineData=function(msg){
 };
 
 
+let unread=0;
+function chatOpen(){return document.getElementById('onlineChat').classList.contains('open')}
+function updBadge(){let b=document.getElementById('chatBadge');b.textContent=unread>9?'9+':unread;b.style.display=unread?'block':'none'}
+function toggleChat(open){let w=document.getElementById('onlineChat'),bb=document.getElementById('chatBubble');w.classList.toggle('open',open);bb.style.visibility=open?'hidden':'';if(open){unread=0;updBadge();let m=document.getElementById('onlineChatMessages');m.scrollTop=m.scrollHeight;setTimeout(()=>document.getElementById('onlineChatInput').focus(),300)}}
+(function(){let b=document.getElementById('chatBubble'),sy=0,sx=0,moved=false,drag=false,oy=0;
+b.addEventListener('pointerdown',e=>{drag=true;moved=false;sy=e.clientY;sx=e.clientX;oy=b.offsetTop;try{b.setPointerCapture(e.pointerId)}catch(x){}});
+b.addEventListener('pointermove',e=>{if(!drag)return;if(Math.abs(e.clientY-sy)>6||Math.abs(e.clientX-sx)>6)moved=true;if(moved){b.style.top=Math.max(8,Math.min(innerHeight-64,oy+e.clientY-sy))+'px';b.style.left=(e.clientX<innerWidth/2?'':'auto');b.style.left=e.clientX-27+'px';b.style.right='auto'}});
+b.addEventListener('pointerup',e=>{drag=false;if(moved){b.style.left=e.clientX<innerWidth/2?'10px':(innerWidth-64)+'px';return}toggleChat(true)})})();
 function appendOnlineChat(name,text,mine){
  const box=document.getElementById('onlineChatMessages');if(!box)return;
  const empty=box.querySelector('.small');if(empty)empty.remove();
  const item=document.createElement('div');item.className='chatmsg'+(mine?' mine':'');
  const meta=document.createElement('div');meta.className='chatmeta';meta.textContent=name+(mine?' · Kamu':'');
  const body=document.createElement('div');body.textContent=text;
- item.append(meta,body);box.appendChild(item);box.scrollTop=box.scrollHeight;
+ item.append(meta,body);box.appendChild(item);box.scrollTop=box.scrollHeight;if(!mine&&!chatOpen()){unread++;updBadge();let bb=document.getElementById('chatBubble');bb.classList.remove('ring');void bb.offsetWidth;bb.classList.add('ring')}
 }
 window.sendOnlineChat=function(){
  if(!onlineMatch||!window.sendOnlineMessage)return;
